@@ -91,7 +91,7 @@ def hist(
 	bins="auto",
 	density=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	grid=True,
 	ncols=None,
 	panel_size=None,
@@ -107,7 +107,7 @@ def hist(
 			bins=bins,
 			density=density,
 			color=column_color,
-			color_by_value=color_by_value,
+			color_by=color_by,
 			title=pretty_label(column),
 			xlabel="",
 			ax=ax,
@@ -141,7 +141,7 @@ def bar(
 	top_n=DEFAULT_TOP_N,
 	dropna=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	label_rotation=None,
 	grid=True,
 	ncols=None,
@@ -160,7 +160,7 @@ def bar(
 			top_n=top_n,
 			dropna=dropna,
 			color=column_color,
-			color_by_value=color_by_value,
+			color_by=color_by,
 			label_rotation=label_rotation,
 			title=pretty_label(column),
 			xlabel="",
@@ -193,7 +193,7 @@ def pareto(
 	top_n=DEFAULT_TOP_N,
 	dropna=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	label_rotation=None,
 	grid=True,
 	ncols=None,
@@ -210,7 +210,7 @@ def pareto(
 			top_n=top_n,
 			dropna=dropna,
 			color=column_color,
-			color_by_value=color_by_value,
+			color_by=color_by,
 			label_rotation=label_rotation,
 			title=pretty_label(column),
 			xlabel="",
@@ -377,6 +377,7 @@ def distributions(
 	bins="auto",
 	top_n=DEFAULT_TOP_N,
 	color=None,
+	color_by="count",
 	grid=True,
 	ncols=None,
 	panel_size=None,
@@ -384,7 +385,7 @@ def distributions(
 ):
 	"""A first look at every column: histograms for numeric columns, bar charts
 	(top ``top_n`` categories) for categorical ones. Datetime, id-like and other
-	columns are skipped.
+	columns are skipped. ``color_by`` works as in ``qv.plots.hist``.
 	"""
 	weight_values = resolve_series(weights, df, "weights")
 
@@ -395,6 +396,7 @@ def distributions(
 				weights=weight_values,
 				bins=bins,
 				color=column_color,
+				color_by=color_by,
 				title=pretty_label(column),
 				xlabel="",
 				ax=ax,
@@ -405,6 +407,7 @@ def distributions(
 				weights=weight_values,
 				top_n=top_n,
 				color=column_color,
+				color_by=color_by,
 				title=pretty_label(column),
 				xlabel="",
 				ax=ax,
@@ -441,6 +444,7 @@ def distribution(
 	bins="auto",
 	top_n=DEFAULT_TOP_N,
 	color=None,
+	color_by="count",
 	figsize=None,
 ):
 	"""A detailed look at one column.
@@ -457,6 +461,10 @@ def distribution(
 	``orientation="horizontal"`` turns the histogram's bars sideways and
 	mirrors the layout. Categorical columns get a Pareto chart of the top
 	``top_n`` categories (``layout`` does not apply).
+
+	With a colormap as ``color``, ``color_by`` picks how the histogram or
+	Pareto bars are colored, as in ``qv.plots.hist``; the box and violin use
+	the colormap's middle color.
 	"""
 	require_dataframe(df, "df")
 	require_one_of(layout, DISTRIBUTION_LAYOUTS, "layout")
@@ -478,6 +486,7 @@ def distribution(
 			weights=weight_values,
 			top_n=top_n,
 			color=color,
+			color_by=color_by,
 			orientation=orientation,
 			title=label,
 			xlabel="" if orientation == "vertical" else None,
@@ -496,6 +505,7 @@ def distribution(
 		weights=weight_values,
 		bins=bins,
 		color=color,
+		color_by=color_by,
 		orientation=orientation,
 		title=label,
 		ax=hist_ax,

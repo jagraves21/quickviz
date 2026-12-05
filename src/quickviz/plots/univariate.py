@@ -12,7 +12,7 @@ from matplotlib.colors import to_rgba
 import numpy as np
 
 from ..core.coerce import prepare_series
-from ..core.colors import resolve_colors
+from ..core.colors import resolve_bar_colors, resolve_colors
 from ..core.decorators import with_ax
 from ..core.labels import (
 	ORIENTATIONS,
@@ -31,6 +31,7 @@ from ..core.stats import (
 from ..core.validation import require_numeric, require_one_of
 
 FILL_ALPHA = 0.3
+MAX_OUTLINED_BARS = 50
 SUMMARY_COLOR = "black"
 
 
@@ -55,6 +56,8 @@ def _measure_label(weighted, normalize=False, density=False, cumulative=False):
 def _draw_bars(
 	ax, positions, heights, widths, colors, edgecolor, orientation, align
 ):
+	# With many thin bars, outlines would cover most of the fill.
+	linewidth = 0.5 if len(heights) <= MAX_OUTLINED_BARS else 0.0
 	if orientation == "vertical":
 		ax.bar(
 			positions,
@@ -63,7 +66,7 @@ def _draw_bars(
 			align=align,
 			color=colors,
 			edgecolor=edgecolor,
-			linewidth=0.5,
+			linewidth=linewidth,
 		)
 	else:
 		ax.barh(
@@ -73,7 +76,7 @@ def _draw_bars(
 			align=align,
 			color=colors,
 			edgecolor=edgecolor,
-			linewidth=0.5,
+			linewidth=linewidth,
 		)
 
 
@@ -87,7 +90,7 @@ def hist(
 	density=False,
 	cumulative=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	edgecolor="white",
 	orientation="vertical",
 	title=None,
@@ -105,10 +108,11 @@ def hist(
 		range: ``(low, high)`` limits for the bins; default is the data range.
 		density: Scale so the bars' area is 1.
 		cumulative: Show the running total.
-		color: Color, list of colors, or colormap (spread across the bars).
-		color_by_value: Color each bar by its height through ``color``
-			(default colormap ``"viridis"``).
-		edgecolor: Bar outline color.
+		color: Color, list of colors, or colormap.
+		color_by: With a colormap, ``"count"`` colors each bar by its height
+			and ``"position"`` spreads the colormap from the first bar to
+			the last.
+		edgecolor: Bar outline color (outlines are left out above 50 bins).
 		orientation: ``"vertical"`` or ``"horizontal"`` bars.
 		title, xlabel, ylabel: Text; ``None`` uses defaults, ``""`` blanks it.
 	"""
@@ -126,9 +130,7 @@ def hist(
 		density=density,
 		cumulative=cumulative,
 	)
-	colors = resolve_colors(
-		color, len(heights), values=heights if color_by_value else None
-	)
+	colors = resolve_bar_colors(color, heights, color_by)
 	_draw_bars(
 		ax,
 		edges[:-1],
@@ -175,13 +177,11 @@ def _category_counts(values, weights, normalize, sort, top_n, dropna):
 
 
 def _draw_category_bars(
-	ax, counts, color, color_by_value, orientation, label_rotation
+	ax, counts, color, color_by, orientation, label_rotation
 ):
 	positions = np.arange(len(counts))
 	heights = counts.to_numpy(dtype=float)
-	colors = resolve_colors(
-		color, len(counts), values=heights if color_by_value else None
-	)
+	colors = resolve_bar_colors(color, heights, color_by)
 	_draw_bars(
 		ax, positions, heights, 0.8, colors, "none", orientation, align="center"
 	)
@@ -210,7 +210,7 @@ def bar(
 	top_n=None,
 	dropna=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	orientation="vertical",
 	label_rotation=None,
 	title=None,
@@ -231,8 +231,10 @@ def bar(
 		top_n: Show only the ``top_n`` most common categories.
 		dropna: Leave out missing values instead of showing a
 			``"(missing)"`` bar.
-		color: Color, list of colors, or colormap (spread across the bars).
-		color_by_value: Color each bar by its height through ``color``.
+		color: Color, list of colors, or colormap.
+		color_by: With a colormap, ``"count"`` colors each bar by its height
+			and ``"position"`` spreads the colormap from the first bar to
+			the last.
 		orientation: ``"vertical"`` or ``"horizontal"`` bars. Horizontal bars
 			list the first category at the top.
 		label_rotation: Category label angle; ``None`` rotates when crowded.
@@ -243,7 +245,7 @@ def bar(
 		values, weights, normalize, sort, top_n, dropna
 	)
 	_draw_category_bars(
-		ax, counts, color, color_by_value, orientation, label_rotation
+		ax, counts, color, color_by, orientation, label_rotation
 	)
 
 	measure = _measure_label(weights is not None, normalize=normalize)
@@ -261,7 +263,7 @@ def pareto(
 	top_n=None,
 	dropna=False,
 	color=None,
-	color_by_value=False,
+	color_by="count",
 	line_color="black",
 	orientation="vertical",
 	label_rotation=None,
@@ -286,7 +288,7 @@ def pareto(
 		dropna=dropna,
 	)
 	positions = _draw_category_bars(
-		ax, counts, color, color_by_value, orientation, label_rotation
+		ax, counts, color, color_by, orientation, label_rotation
 	)
 
 	cumulative = 100 * counts.cumsum().to_numpy(dtype=float) / total

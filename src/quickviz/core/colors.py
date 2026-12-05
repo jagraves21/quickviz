@@ -25,6 +25,7 @@ from .type_checks import (
 	is_list_like,
 	is_string,
 )
+from .validation import require_one_of
 
 DEFAULT_COLOR = "C0"
 DEFAULT_COLORMAP = "viridis"
@@ -137,3 +138,20 @@ def resolve_category_colors(labels, color=None, other_label="(other)"):
 		to_rgba(OTHER_COLOR) if label == other_label else next(colors)
 		for label in labels
 	]
+
+
+BAR_COLOR_BY = ("count", "position")
+
+
+def resolve_bar_colors(color, heights, color_by="count"):
+	"""Colors for bars of the given ``heights``.
+
+	With a colormap, ``color_by="count"`` colors each bar by its height
+	(count, density or share) and ``"position"`` spreads the colormap from
+	the first bar to the last. Any other ``color`` is used as given.
+	"""
+	require_one_of(color_by, BAR_COLOR_BY, "color_by")
+	heights = ensure_array(heights, dtype=float)
+	if color_by == "count" and resolve_colormap(color) is not None:
+		return resolve_colors(color, len(heights), values=heights)
+	return resolve_colors(color, len(heights))
