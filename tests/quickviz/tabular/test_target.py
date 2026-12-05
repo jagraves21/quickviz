@@ -148,3 +148,38 @@ class TestTargetArguments:
 
 		_, axes = draw(mixed_df, "num", ["cat"], color={"num": "red"})
 		assert axes[0].patches[0].get_facecolor() == to_rgba("red")
+
+
+class TestTargetColorAndSize:
+	def test_scatter_panels_share_one_colorbar(self, mixed_df):
+		df = mixed_df.assign(score=np.arange(len(mixed_df), dtype=float))
+		fig, axes = draw(df, "num", ["big_int", "cat"], color_values="score")
+		assert fig.axes[-1].get_ylabel() == "Score"
+		assert axes[1].collections[0].get_clim() == (0.0, 199.0)
+
+	def test_weights_size_the_points(self, mixed_df):
+		df = mixed_df.assign(w=np.linspace(1, 2, len(mixed_df)))
+		fig, axes = draw(df, "num", ["big_int"], weights="w")
+		assert len(set(axes[1].collections[0].get_sizes())) > 1
+		assert [legend.get_title().get_text() for legend in fig.legends] == [
+			"W"
+		]
+
+	def test_color_column_is_not_a_feature(self, mixed_df):
+		df = mixed_df.assign(score=1.0)
+		_, axes = draw(df, "num", color_values="score")
+		assert "Score" not in [ax.get_title() for ax in axes]
+
+	def test_needs_a_numeric_target(self, mixed_df):
+		with pytest.raises(ValueError, match="need a numeric target"):
+			target(mixed_df, "cat", color_values="num", show=False)
+
+	def test_separate_figures_get_their_own_colorbar(self, mixed_df):
+		df = mixed_df.assign(score=np.arange(len(mixed_df), dtype=float))
+		figs, _ = draw(df, "num", ["big_int"], color_values="score", grid=False)
+		assert len(figs[1].axes) == 2
+
+	def test_color_by_for_target_bars(self, mixed_df):
+		_, axes = draw(mixed_df, "cat", ["num"], color="viridis")
+		colors = [p.get_facecolor() for p in axes[0].patches]
+		assert len(set(colors)) > 1

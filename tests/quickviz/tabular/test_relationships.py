@@ -179,3 +179,42 @@ class TestAssociations:
 
 		with pytest.raises(ValueError, match="at least two"):
 			associations(mixed, ["spend"], show=False)
+
+
+class TestPairsColorAndSize:
+	@pytest.fixture
+	def frame(self, numeric_df):
+		return numeric_df.assign(score=np.linspace(0, 1, 300), w=1.0)
+
+	def test_numeric_colors_one_colorbar(self, frame):
+		fig, axes = draw_pairs(frame, ["a", "b"], color_values="score")
+		assert len(fig.axes) == 5
+		assert fig.axes[-1].get_ylabel() == "Score"
+		assert axes[1, 0].collections[0].get_clim() == (0.0, 1.0)
+
+	def test_categories_one_legend(self, frame):
+		fig, axes = draw_pairs(frame, ["a", "b"], color_values="label")
+		assert [legend.get_title().get_text() for legend in fig.legends] == [
+			"Label"
+		]
+		assert axes[1, 0].get_legend() is None
+
+	def test_sizes_one_legend(self, frame):
+		fig, _ = draw_pairs(frame, ["a", "b"], size_values="w")
+		assert [legend.get_title().get_text() for legend in fig.legends] == [
+			"W"
+		]
+
+	def test_color_and_size_columns_are_not_plotted(self, frame):
+		_, axes = draw_pairs(frame, color_values="score", size_values="w")
+		assert axes.shape == (4, 4)
+
+	def test_diagonal_keeps_plain_color(self, frame):
+		from matplotlib.colors import to_rgba
+
+		_, axes = draw_pairs(frame, ["a", "b"], color_values="score")
+		assert axes[0, 0].patches[0].get_facecolor() == to_rgba("C0")
+
+	def test_hexbin_cannot_color_points(self, frame):
+		with pytest.raises(ValueError, match='need kind="scatter"'):
+			pairs(frame, kind="hexbin", color_values="score", show=False)

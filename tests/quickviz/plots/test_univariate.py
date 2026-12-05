@@ -77,9 +77,44 @@ class TestHist:
 		ax = draw(hist, numbers, bins=3, color="red")
 		assert all(p.get_facecolor() == to_rgba("red") for p in ax.patches)
 
-	def test_color_by_value(self, numbers):
-		ax = draw(hist, numbers, bins=10, color="viridis", color_by_value=True)
-		assert len({p.get_facecolor() for p in ax.patches}) > 1
+	def test_colormap_colors_by_count(self):
+		from matplotlib import colormaps
+
+		ax = draw(hist, [0.0, 1.0, 1.0, 2.0, 2.0, 2.0], bins=3, color="viridis")
+		viridis = colormaps["viridis"]
+		colors = [p.get_facecolor() for p in ax.patches]
+		np.testing.assert_allclose(colors[0], viridis(0.0))
+		np.testing.assert_allclose(colors[2], viridis(1.0))
+
+	def test_equal_counts_get_equal_colors(self):
+		ax = draw(hist, [0.0, 0.0, 2.0, 2.0], bins=2, color="viridis")
+		assert ax.patches[0].get_facecolor() == ax.patches[1].get_facecolor()
+
+	def test_colormap_by_position(self):
+		from matplotlib import colormaps
+
+		ax = draw(
+			hist,
+			[0.0, 0.0, 2.0, 2.0],
+			bins=2,
+			color="viridis",
+			color_by="position",
+		)
+		np.testing.assert_allclose(
+			ax.patches[1].get_facecolor(), colormaps["viridis"](1.0)
+		)
+
+	def test_color_by_ignored_for_single_color(self, numbers):
+		ax = draw(hist, numbers, bins=3, color="red", color_by="position")
+		assert all(p.get_facecolor() == to_rgba("red") for p in ax.patches)
+
+	def test_bad_color_by(self, numbers):
+		with pytest.raises(ValueError, match="color_by must be one of"):
+			hist(numbers, color="viridis", color_by="value", show=False)
+
+	def test_outlines_only_with_few_bins(self, numbers):
+		assert draw(hist, numbers, bins=10).patches[0].get_linewidth() == 0.5
+		assert draw(hist, numbers, bins=60).patches[0].get_linewidth() == 0
 
 	def test_draws_on_given_axes(self, numbers):
 		_, ax = plt.subplots()
@@ -165,8 +200,14 @@ class TestBar:
 		ax = draw(bar, grades, label_rotation=90)
 		assert ax.get_xticklabels()[0].get_rotation() == 90
 
-	def test_colormap_spreads_across_bars(self, grades):
+	def test_colormap_colors_by_count(self, grades):
 		ax = draw(bar, grades, color="viridis")
+		colors = [p.get_facecolor() for p in ax.patches]
+		assert colors[2] == colors[3]
+		assert colors[0] != colors[1]
+
+	def test_colormap_by_position(self, grades):
+		ax = draw(bar, grades, color="viridis", color_by="position")
 		assert len({p.get_facecolor() for p in ax.patches}) == 4
 
 	def test_empty(self):
@@ -192,6 +233,11 @@ class TestPareto:
 		ax = draw(pareto, grades, top_n=2)
 		twin = [other for other in ax.figure.axes if other is not ax][0]
 		assert twin.lines[0].get_ydata()[-1] == pytest.approx(100 * 5 / 7)
+
+	def test_colormap_colors_by_count(self, grades):
+		ax = draw(pareto, grades, color="viridis")
+		colors = [p.get_facecolor() for p in ax.patches]
+		assert colors[2] == colors[3]
 
 	def test_horizontal_uses_top_axis(self, grades):
 		ax = draw(pareto, grades, orientation="horizontal")
