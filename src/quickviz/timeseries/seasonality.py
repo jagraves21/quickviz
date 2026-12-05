@@ -15,7 +15,7 @@ PERIODS = {
 	"hour": ("Hour of day", lambda t: t.dt.hour, [str(h) for h in range(24)]),
 	"dayofweek": (
 		"Day of week",
-		lambda t: t.dt.dayofweek,
+		lambda t: t.dt.day_of_week,
 		["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 	),
 	"month": (
