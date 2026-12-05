@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quickviz"
+version = "0.1.0"
+description = "Quick matplotlib visualizations for exploring ML data."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+	"matplotlib>=3.10",
+	"numpy",
+	"pandas",
+]
+
+[project.optional-dependencies]
+notebooks = [
+	"jupyter",
+]
+
+test = [
+	"pytest",
+]
+
+lint = [
+	"ruff",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["quickviz*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 80
+extend-exclude = ["*.md"]
+
+[tool.ruff.format]
+indent-style = "tab"
+quote-style = "double"
+
+[tool.ruff.lint]
+select = [
+	"E",	# pycodestyle errors: basic style errors, such as mixed tabs and spaces
+	"W",	# pycodestyle warnings: whitespace problems
+	"F",	# Pyflakes: likely bugs, such as unused imports and undefined names
+	"I",	# isort: import order
+	"B",	# flake8-bugbear: risky patterns, such as zip() without strict=
+	"UP",	# pyupgrade: newer syntax allowed by requires-python
+]
+ignore = [
+	"W191",	# indentation contains tabs (this project indents with tabs)
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
