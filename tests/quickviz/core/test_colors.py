@@ -6,6 +6,7 @@ import pytest
 from quickviz.core.colors import (
 	OTHER_COLOR,
 	cycle_colors,
+	resolve_bar_colors,
 	resolve_category_colors,
 	resolve_colormap,
 	resolve_colors,
@@ -127,3 +128,27 @@ class TestGroupColors:
 		colors = resolve_category_colors(["a", "(other)", "b"])
 		assert tuple(colors[1]) == to_rgba(OTHER_COLOR)
 		np.testing.assert_allclose(colors[2], to_rgba("C1"))
+
+
+class TestResolveBarColors:
+	def test_colormap_by_count(self):
+		colors = resolve_bar_colors("viridis", [1.0, 3.0, 2.0])
+		np.testing.assert_allclose(colors[0], colormaps["viridis"](0.0))
+		np.testing.assert_allclose(colors[1], colormaps["viridis"](1.0))
+
+	def test_colormap_by_position(self):
+		colors = resolve_bar_colors("viridis", [3.0, 1.0], color_by="position")
+		np.testing.assert_allclose(colors[0], colormaps["viridis"](0.0))
+
+	def test_single_color_ignores_color_by(self):
+		colors = resolve_bar_colors("red", [1.0, 2.0])
+		np.testing.assert_allclose(colors, [to_rgba("red")] * 2)
+
+	def test_default_color(self):
+		np.testing.assert_allclose(
+			resolve_bar_colors(None, [1.0])[0], to_rgba("C0")
+		)
+
+	def test_bad_color_by(self):
+		with pytest.raises(ValueError, match="color_by"):
+			resolve_bar_colors("viridis", [1.0], color_by="height")

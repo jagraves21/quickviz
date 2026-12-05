@@ -318,3 +318,56 @@ class TestIndexHandling:
 			"no",
 			"yes",
 		]
+
+
+class TestColorBy:
+	def test_grids_color_by_count_with_a_colormap(self, mixed_df):
+		_, axes = draw(bar, mixed_df, ["flag"], color="viridis")
+		heights = [p.get_height() for p in axes[0].patches]
+		colors = [p.get_facecolor() for p in axes[0].patches]
+		assert (colors[0] == colors[1]) == (heights[0] == heights[1])
+
+	def test_grid_by_position(self, mixed_df):
+		from matplotlib import colormaps
+
+		_, axes = draw(
+			hist,
+			mixed_df,
+			["num"],
+			bins=5,
+			color="viridis",
+			color_by="position",
+		)
+		np.testing.assert_allclose(
+			axes[0].patches[0].get_facecolor(), colormaps["viridis"](0.0)
+		)
+
+	def test_distributions_passes_color_by(self, mixed_df):
+		from matplotlib import colormaps
+
+		_, axes = draw(
+			distributions,
+			mixed_df,
+			["num"],
+			bins=5,
+			color="viridis",
+			color_by="position",
+		)
+		np.testing.assert_allclose(
+			axes[0].patches[0].get_facecolor(), colormaps["viridis"](0.0)
+		)
+
+	def test_distribution_passes_color_by(self, mixed_df):
+		from matplotlib import colormaps
+
+		_, (hist_ax, _, _) = draw(
+			distribution,
+			mixed_df,
+			"num",
+			bins=5,
+			color="viridis",
+			color_by="position",
+		)
+		np.testing.assert_allclose(
+			hist_ax.patches[0].get_facecolor(), colormaps["viridis"](0.0)
+		)

@@ -23,6 +23,7 @@ from ..core.validation import (
 	require_one_of,
 	require_positive_int,
 )
+from .markers import add_figure_keys, point_encoding, scatter_options
 
 PAIR_KINDS = ("scatter", "hexbin")
 DEFAULT_MAX_COLUMNS = 8
@@ -37,6 +38,8 @@ def pairs(
 	*,
 	kind="scatter",
 	weights=None,
+	color_values=None,
+	size_values=None,
 	column_types=None,
 	bins="auto",
 	gridsize=20,
@@ -54,12 +57,19 @@ def pairs(
 		columns: Columns to plot; ``None`` uses the numeric columns, at most
 			``max_columns`` of them (noted on the figure when cut).
 		kind: ``"scatter"`` or ``"hexbin"`` for the off-diagonal panels.
-		weights: Column name or array; histogram heights and scatter marker
-			areas are weighted, hexbin cells sum the weights.
+		weights: Column name or array; histogram heights and hexbin cells
+			are weighted, and scatter markers are sized by weight unless
+			``size_values`` is given.
+		color_values: Column name or array: color every scatter point by it,
+			as in ``qv.plots.scatter``, with one colorbar or legend for the
+			figure.
+		size_values: Column name or array: size every scatter point by it,
+			with one size legend for the figure.
 		column_types: ``{column: kind}`` type overrides.
 		bins: Histogram bins for the diagonal.
 		gridsize: Hexagons across, for ``kind="hexbin"``.
-		color: Color of the scatter points and histograms.
+		color: Color of the points and histograms; with ``color_values``,
+			the colormap or category colors of the points.
 		max_columns: Most columns used when ``columns`` is ``None``.
 		max_points: Scatter panels draw the same random sample of at most this
 			many rows (noted on the figure); ``None`` draws every row.
@@ -70,12 +80,17 @@ def pairs(
 	require_one_of(kind, PAIR_KINDS, "kind")
 	require_positive_int(max_columns, "max_columns")
 	weight_values = resolve_series(weights, df, "weights")
+	encoding = point_encoding(df, color_values, size_values, weights, color)
+	if kind == "hexbin" and (
+		color_values is not None or size_values is not None
+	):
+		raise ValueError('color_values and size_values need kind="scatter"')
 	selected, _ = select_columns(
 		df,
 		columns,
 		(NUMERIC,),
 		column_types=column_types,
-		exclude=excluded_names(weights),
+		exclude=excluded_names(weights, color_values, size_values),
 		function="pairs",
 	)
 	notes = []
@@ -91,7 +106,7 @@ def pairs(
 				f"scatter panels show {len(rows):,} of {len(df):,} rows"
 			)
 	sample = df.iloc[rows]
-	sample_weights = None if weight_values is None else weight_values.iloc[rows]
+	hist_color = None if encoding.colors_by is not None else color
 
 	n = len(selected)
 	fig, axes = pair_grid(n, panel_size=panel_size, figsize=figsize)
@@ -104,7 +119,7 @@ def pairs(
 					df[x_column],
 					weights=weight_values,
 					bins=bins,
-					color=color,
+					color=hist_color,
 					ax=ax,
 					**blank,
 				)
@@ -112,11 +127,10 @@ def pairs(
 				plots.scatter(
 					sample[x_column],
 					sample[y_column],
-					weights=sample_weights,
-					color=color,
 					marker_size=PAIR_MARKER_SIZE,
 					max_points=None,
 					ax=ax,
+					**scatter_options(encoding, rows),
 					**blank,
 				)
 			else:
@@ -130,6 +144,8 @@ def pairs(
 					**blank,
 				)
 	label_pair_grid(axes, [pretty_label(column) for column in selected])
+	if kind == "scatter" and encoding.used:
+		add_figure_keys(fig, axes, encoding, PAIR_MARKER_SIZE)
 	if notes:
 		add_figure_note(fig, "; ".join(notes))
 	return GridOutput(result=None, fig=fig, axes=axes)
