@@ -1,0 +1,233 @@
+"""Every feature of a DataFrame plotted against a target column."""
+
+import numpy as np
+import pandas as pd
+
+from .. import plots
+from ..core.coerce import resolve_series
+from ..core.colors import resolve_column_colors
+from ..core.decorators import with_grid
+from ..core.dtypes import CATEGORICAL, NUMERIC, infer_column_types
+from ..core.labels import pretty_label
+from ..core.layout import (
+	add_figure_note,
+	blank_inner_ylabels,
+	grid_shape,
+	panels,
+)
+from ..core.outputs import GridOutput
+from ..core.selection import excluded_names, select_columns
+from ..core.stats import sample_indices, value_counts
+from ..core.validation import (
+	require_columns,
+	require_dataframe,
+	require_positive_int,
+)
+
+DEFAULT_TOP_N = 20
+DEFAULT_TARGET_POINTS = 5_000
+
+
+def _top_categories(series, weights, top_n):
+	"""``series`` with all but its ``top_n`` largest categories set missing."""
+	counts = value_counts(series, weights=weights, top_n=top_n, dropna=True)
+	keep = series.isin(counts.index)
+	return series.where(keep), series.dropna().nunique() > top_n
+
+
+def _share_table(feature, target, weights):
+	"""Share of each target class in each feature category (rows sum to 1)."""
+	frame = pd.DataFrame(
+		{
+			"feature": feature,
+			"target": target,
+			"weight": 1.0 if weights is None else weights,
+		}
+	).dropna(subset=["feature", "target", "weight"])
+	table = (
+		frame.groupby(["feature", "target"], observed=True)["weight"]
+		.sum()
+		.unstack(fill_value=0.0)
+	)
+	totals = table.sum(axis=1)
+	return table.div(totals.where(totals > 0), axis=0)
+
+
+@with_grid
+def target(
+	df,
+	target,
+	columns=None,
+	*,
+	weights=None,
+	column_types=None,
+	top_n=DEFAULT_TOP_N,
+	max_points=DEFAULT_TARGET_POINTS,
+	seed=0,
+	color=None,
+	grid=True,
+	ncols=None,
+	panel_size=None,
+	figsize=None,
+):
+	"""The target's distribution, then every feature against the target.
+
+	The first panel shows the target itself. Each feature panel depends on
+	the two column types:
+
+	- numeric feature, numeric target: scatter plot.
+	- categorical feature, numeric target: box plot of the target per category.
+	- numeric feature, categorical target: box plot of the feature per class.
+	- categorical feature, categorical target: heatmap of the share of each
+	target class within each feature category.
+
+	Args:
+		target: Name of the target column (numeric or categorical).
+		columns: Features; ``None`` uses every numeric and categorical column
+			except the target and weights.
+		weights: Column name or array of row weights.
+		column_types: ``{column: kind}`` type overrides (target included).
+		top_n: Categorical features and targets show their ``top_n`` most
+			common categories (noted in the panel title when cut).
+		max_points: Scatter panels draw the same random sample of at most this
+			many rows (noted on the figure); ``None`` draws every row.
+		seed: Random seed for that sample.
+		color: One color spec, or ``{column: spec}``.
+		grid, ncols, panel_size, figsize: Layout, as for ``qv.hist``.
+	"""
+	require_dataframe(df, "df")
+	require_columns(df, [target], "target")
+	require_positive_int(top_n, "top_n")
+	weight_values = resolve_series(weights, df, "weights")
+
+	target_kind = infer_column_types(
+		df, columns=[target], column_types=column_types
+	)[target]
+	if target_kind not in (NUMERIC, CATEGORICAL):
+		raise ValueError(
+			"target must be numeric or categorical, "
+			f"but {target!r} looks {target_kind}"
+		)
+	if columns is not None and target in columns:
+		raise ValueError(f"columns must not include the target {target!r}")
+	features, types = select_columns(
+		df,
+		columns,
+		(NUMERIC, CATEGORICAL),
+		column_types=column_types,
+		exclude=excluded_names(weights, target),
+		function="target",
+	)
+	colors = resolve_column_colors(color, [target, *features])
+
+	rows = np.arange(len(df))
+	if max_points is not None:
+		rows = sample_indices(len(df), max_points, seed=seed)
+	sample = df.iloc[rows]
+	sample_weights = None if weight_values is None else weight_values.iloc[rows]
+
+	target_values = df[target]
+	target_truncated = False
+	if target_kind == CATEGORICAL:
+		target_values, target_truncated = _top_categories(
+			target_values, weight_values, top_n
+		)
+
+	fig, axes = panels(
+		1 + len(features),
+		separate=not grid,
+		ncols=ncols,
+		panel_size=panel_size,
+		figsize=figsize,
+	)
+	target_title = f"{pretty_label(target)} (target)"
+	if target_kind == NUMERIC:
+		plots.hist(
+			df[target],
+			weights=weight_values,
+			color=colors[target],
+			title=target_title,
+			xlabel="",
+			ax=axes[0],
+		)
+	else:
+		plots.bar(
+			df[target],
+			weights=weight_values,
+			top_n=top_n,
+			color=colors[target],
+			title=target_title,
+			xlabel="",
+			ax=axes[0],
+		)
+
+	scatter_used = False
+	for ax, feature in zip(axes[1:], features, strict=True):
+		title = pretty_label(feature)
+		feature_color = colors[feature]
+		if types[feature] == NUMERIC and target_kind == NUMERIC:
+			scatter_used = True
+			plots.scatter(
+				sample[feature],
+				sample[target],
+				weights=sample_weights,
+				color=feature_color,
+				max_points=None,
+				title=title,
+				xlabel="",
+				ylabel=pretty_label(target),
+				ax=ax,
+			)
+		elif types[feature] == NUMERIC:
+			plots.box(
+				df[feature],
+				by=target_values,
+				weights=weight_values,
+				color=feature_color,
+				title=title,
+				xlabel="",
+				ylabel="",
+				ax=ax,
+			)
+		else:
+			feature_values, truncated = _top_categories(
+				df[feature], weight_values, top_n
+			)
+			if truncated:
+				title = f"{title} (top {top_n})"
+			if target_kind == NUMERIC:
+				plots.box(
+					df[target],
+					by=feature_values,
+					weights=weight_values,
+					color=feature_color,
+					title=title,
+					xlabel="",
+					ylabel=pretty_label(target),
+					ax=ax,
+				)
+			else:
+				plots.heatmap(
+					_share_table(feature_values, target_values, weight_values),
+					color="Blues",
+					vmin=0,
+					vmax=1,
+					fmt=".0%",
+					colorbar=False,
+					title=title,
+					xlabel=pretty_label(target),
+					ax=ax,
+				)
+
+	notes = []
+	if target_truncated:
+		notes.append(f"target shows its top {top_n} classes")
+	if scatter_used and len(rows) < len(df):
+		notes.append(f"scatter panels show {len(rows):,} of {len(df):,} rows")
+	if grid:
+		blank_inner_ylabels(axes, grid_shape(len(axes), ncols)[1])
+		if notes:
+			add_figure_note(fig, "; ".join(notes))
+	elif notes:
+		add_figure_note(fig[0], "; ".join(notes))
+	return GridOutput(result=None, fig=fig, axes=axes)
