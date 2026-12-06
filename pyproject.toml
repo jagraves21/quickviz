@@ -7,9 +7,9 @@ name = "quickviz"
 version = "0.1.0"
 description = "Quick matplotlib visualizations for exploring ML data."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-	"matplotlib>=3.10",
+	"matplotlib",
 	"numpy",
 	"pandas",
 ]
