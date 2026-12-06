@@ -78,7 +78,7 @@ class TestHexbin:
 	def test_weights_are_summed(self, xy):
 		ax = draw(hexbin, *xy, weights=np.full(500, 2.0), gridsize=10)
 		assert ax.collections[0].get_array().sum() == pytest.approx(1000)
-		assert ax.figure.axes[1].get_ylabel() == "Weighted count"
+		assert ax.figure.axes[1].get_ylabel() == "Weighted Count"
 
 	def test_no_colorbar(self, xy):
 		ax = draw(hexbin, *xy, colorbar=False)

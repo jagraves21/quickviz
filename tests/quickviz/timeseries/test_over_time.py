@@ -32,11 +32,11 @@ class TestOverTime:
 	def test_resampled(self, hourly_df):
 		_, axes = draw(hourly_df, ["load"], freq="D")
 		assert len(axes[0].lines[0].get_ydata()) == 14
-		assert axes[0].get_xlabel() == "Timestamp (day mean)"
+		assert axes[0].get_xlabel() == "Timestamp (Day Mean)"
 
 	def test_auto_frequency(self, hourly_df):
 		_, axes = draw(hourly_df, ["load"], freq="auto", how="max")
-		assert axes[0].get_xlabel() == "Timestamp (day max)"
+		assert axes[0].get_xlabel() == "Timestamp (Day Max)"
 
 	def test_time_column(self, hourly_df):
 		df = hourly_df.reset_index()

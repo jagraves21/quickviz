@@ -37,7 +37,7 @@ class TestHist:
 	def test_weights(self, numbers):
 		ax = draw(hist, numbers, weights=np.full(300, 2.0), bins=5)
 		assert sum(p.get_height() for p in ax.patches) == pytest.approx(600)
-		assert ax.get_ylabel() == "Weighted count"
+		assert ax.get_ylabel() == "Weighted Count"
 
 	def test_density_area_is_one(self, numbers):
 		ax = draw(hist, numbers, density=True, bins=10)
@@ -172,7 +172,7 @@ class TestBar:
 	def test_weights(self):
 		ax = draw(bar, ["x", "y", "x"], weights=[1.0, 10.0, 2.0])
 		assert [p.get_height() for p in ax.patches] == [10.0, 3.0]
-		assert ax.get_ylabel() == "Weighted count"
+		assert ax.get_ylabel() == "Weighted Count"
 
 	def test_rows_with_missing_weight_are_skipped(self):
 		ax = draw(bar, ["x", "y"], weights=[1.0, np.nan])

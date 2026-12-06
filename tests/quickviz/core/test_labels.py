@@ -11,6 +11,7 @@ from quickviz.core.labels import (
 	resolve_axis_labels,
 	resolve_title,
 	set_category_ticks,
+	title_case,
 )
 
 
@@ -30,6 +31,22 @@ class TestPrettyLabel:
 	)
 	def test_examples(self, label, expected):
 		assert pretty_label(label) == expected
+
+
+class TestTitleCase:
+	@pytest.mark.parametrize(
+		("text", "expected"),
+		[
+			("cumulative share", "Cumulative Share"),
+			("rows per day", "Rows per Day"),
+			("day of week", "Day of Week"),
+			("per day", "Per Day"),
+			("GDP per pH unit", "GDP per pH Unit"),
+			("200 of 300 rows", "200 of 300 Rows"),
+		],
+	)
+	def test_cases(self, text, expected):
+		assert title_case(text) == expected
 
 
 class TestResolveAxisLabels:

@@ -469,6 +469,11 @@ class TestAutocorrelation:
 
 
 class TestTopCategories:
+	def test_existing_other_category_is_not_repeated(self):
+		values = pd.Series(["a", "(other)", "(other)"])
+		_, order = top_categories(values, top_n=2)
+		assert order == ["(other)", "a"]
+
 	def test_rest_become_other(self):
 		labels, order = top_categories(
 			pd.Series(["a", "a", "b", "c", None]), top_n=1

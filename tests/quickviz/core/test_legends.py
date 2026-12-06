@@ -6,6 +6,7 @@ import pytest
 from quickviz.core.legends import (
 	category_handles,
 	category_palette,
+	patch_handles,
 	size_handles,
 )
 
@@ -32,6 +33,13 @@ class TestCategoryHandles:
 		handles = category_handles(["a", None], {"a": "red", None: "blue"})
 		assert [h.get_label() for h in handles] == ["a", "(missing)"]
 		assert handles[0].get_color() == "red"
+
+
+class TestPatchHandles:
+	def test_labels_and_colors(self):
+		handles = patch_handles(["a", 2], ["red", "blue"])
+		assert [h.get_label() for h in handles] == ["a", "2"]
+		assert handles[1].get_facecolor() == to_rgba("blue")
 
 
 class TestSizeHandles:

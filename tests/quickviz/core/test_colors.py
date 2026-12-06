@@ -129,6 +129,20 @@ class TestGroupColors:
 		assert tuple(colors[1]) == to_rgba(OTHER_COLOR)
 		np.testing.assert_allclose(colors[2], to_rgba("C1"))
 
+	def test_dict_fixes_colors(self):
+		colors = resolve_category_colors(
+			["b", "(other)"], {"a": "red", "b": "blue"}
+		)
+		assert colors == [to_rgba("blue"), to_rgba(OTHER_COLOR)]
+
+	def test_dict_can_color_other(self):
+		colors = resolve_category_colors(["(other)"], {"(other)": "black"})
+		assert colors == [to_rgba("black")]
+
+	def test_dict_must_cover_every_label(self):
+		with pytest.raises(ValueError, match=r"no entry for \['b'\]"):
+			resolve_category_colors(["a", "b"], {"a": "red"})
+
 
 class TestResolveBarColors:
 	def test_colormap_by_count(self):

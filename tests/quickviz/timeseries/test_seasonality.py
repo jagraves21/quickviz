@@ -19,7 +19,7 @@ class TestPeriodLabels:
 		labels = period_labels(times, "dayofweek")
 		assert labels.tolist() == ["Sun", "Mon"]
 		assert list(labels.cat.categories)[:2] == ["Mon", "Tue"]
-		assert labels.name == "Day of week"
+		assert labels.name == "Day of Week"
 
 	def test_missing_time(self):
 		times = pd.Series(pd.to_datetime(["2024-03-01", None]))
@@ -34,7 +34,7 @@ class TestSeasonality:
 	def test_one_box_per_hour(self, hourly_df):
 		ax = draw(hourly_df, "temperature", period="hour")
 		assert tick_texts(ax) == [str(h) for h in range(24)]
-		assert ax.get_xlabel() == "Hour of day"
+		assert ax.get_xlabel() == "Hour of Day"
 		assert ax.get_ylabel() == "Temperature"
 
 	def test_only_present_positions(self, hourly_df):

@@ -39,7 +39,7 @@ class TestHist:
 	def test_weights_column_is_not_plotted(self, weighted_df):
 		_, axes = draw(hist, weighted_df, weights="w")
 		assert titles(axes) == ["Num", "Big int"]
-		assert axes[0].get_ylabel() == "Weighted count"
+		assert axes[0].get_ylabel() == "Weighted Count"
 
 	def test_weights_as_array(self, mixed_df):
 		_, axes = draw(
@@ -257,7 +257,7 @@ class TestDistribution:
 
 	def test_weights(self, weighted_df):
 		_, axes = draw(distribution, weighted_df, "num", weights="w")
-		assert axes[0].get_ylabel() == "Weighted count"
+		assert axes[0].get_ylabel() == "Weighted Count"
 
 	def test_unsupported_column(self, mixed_df):
 		with pytest.raises(ValueError, match="'user_id': 'id'"):
