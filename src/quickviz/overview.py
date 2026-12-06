@@ -4,6 +4,7 @@ import pandas as pd
 
 from .core.decorators import with_grid
 from .core.dtypes import CATEGORICAL, NUMERIC, infer_column_types
+from .core.notebook import show_table
 from .core.outputs import GridOutput
 from .core.selection import excluded_names
 from .core.timeutils import is_datetime
@@ -11,7 +12,7 @@ from .core.validation import require_dataframe
 from .tabular.distributions import DEFAULT_TOP_N, distributions
 from .tabular.missing import missing
 from .tabular.relationships import correlations
-from .tabular.summary import format_summary, summary
+from .tabular.summary import readable_summary, summary
 from .tabular.target import target as target_plot
 from .timeseries.categories_over_time import categories_over_time
 from .timeseries.coverage import coverage
@@ -31,7 +32,8 @@ def overview(
 ):
 	"""A first look at a DataFrame in one call.
 
-	Prints the ``qv.summary`` table, then draws, as separate figures:
+	Shows the ``qv.summary`` table (with Jupyter's ``display`` in a notebook,
+	printed as text otherwise), then draws, as separate figures:
 
 	1. ``qv.distributions``: every numeric and categorical column.
 	2. ``qv.missing``: only when something is missing.
@@ -49,14 +51,14 @@ def overview(
 		weights: Column name or array of row weights, used by every plot.
 		column_types: ``{column: kind}`` type overrides.
 		top_n: Most categories shown for a categorical column.
-		print_summary: Print the summary table first.
+		print_summary: Show the summary table first.
 
 	With ``return_fig=True`` returns ``(None, figs, axes)``: the figures in the
 	order above, and each figure's axes in the same order.
 	"""
 	require_dataframe(df, "df")
 	if print_summary:
-		print(format_summary(summary(df, column_types=column_types)))
+		show_table(readable_summary(summary(df, column_types=column_types)))
 
 	shared = {"show": False, "return_fig": True}
 	drawn = [
