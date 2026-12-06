@@ -58,8 +58,10 @@ def stacked_bar(
 		weights: Optional weight per row.
 		top_n: Keep the ``top_n`` most common categories of ``values``; the
 			rest are combined into a grey ``"(other)"`` segment.
-		color: Colors for the categories (``None`` uses the style's cycle,
-			or a list of colors or a colormap).
+		color: Colors for the categories: ``None`` (the style's cycle), a
+			list of colors, a colormap, or a ``{category: color}`` dict that
+			fixes each category's color (``"(other)"`` stays grey unless
+			given).
 		orientation: ``"vertical"`` or ``"horizontal"`` bars.
 		legend: Show the categories in a legend to the right.
 		label_rotation: Group label angle; ``None`` rotates when crowded.
@@ -228,7 +230,7 @@ def cumulative(
 		ax.yaxis.set_major_formatter(PercentFormatter(1.0))
 
 	if ylabel is None:
-		ylabel = "Cumulative share" if normalize else "Cumulative total"
+		ylabel = "Cumulative Share" if normalize else "Cumulative Total"
 		if not accumulate:
 			ylabel = pretty_label(values.name) or "Value"
 	ax.set_title("" if title is None else title)

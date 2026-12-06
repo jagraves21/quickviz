@@ -205,7 +205,7 @@ def correlations(
 		vmax=1,
 		annotate=annotate,
 		fmt=fmt,
-		colorbar_label=f"{method.capitalize()} correlation",
+		colorbar_label=f"{method.capitalize()} Correlation",
 		title=title,
 		ax=ax,
 	)
@@ -299,7 +299,7 @@ def associations(
 		vmax=1,
 		annotate=annotate,
 		fmt=fmt,
-		colorbar_label="Association (|r|, Cramér's V or eta)",
+		colorbar_label="Association (|r|, Cramér's V or Eta)",
 		title=title,
 		ax=ax,
 	)

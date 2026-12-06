@@ -6,7 +6,7 @@ from .. import plots
 from ..core.coerce import resolve_series
 from ..core.decorators import with_grid
 from ..core.dtypes import CATEGORICAL
-from ..core.labels import pretty_label
+from ..core.labels import pretty_label, title_case
 from ..core.outputs import GridOutput
 from ..core.selection import excluded_names, select_columns
 from ..core.timeutils import frequency_name, resolve_frequency, resolve_time
@@ -81,7 +81,6 @@ def categories_over_time(
 		)
 		ax.set_title(pretty_label(column), loc="left")
 		ax.set_ylabel("")
-	axes[-1].set_xlabel(
-		f"{pretty_label(times.name)} (per {frequency_name(freq)})"
-	)
+	period = f"per {title_case(frequency_name(freq))}"
+	axes[-1].set_xlabel(f"{pretty_label(times.name)} ({period})")
 	return GridOutput(result=None, fig=fig, axes=axes)

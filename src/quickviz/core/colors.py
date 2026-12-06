@@ -130,8 +130,20 @@ def resolve_group_colors(color, count):
 
 
 def resolve_category_colors(labels, color=None, other_label="(other)"):
-	"""Like ``resolve_group_colors``, but ``other_label`` is always grey."""
+	"""Like ``resolve_group_colors``, but ``other_label`` is grey unless
+	given. ``color`` may also be a ``{label: color}`` dict, which keeps each
+	label's color fixed whichever labels are present.
+	"""
 	labels = list(labels)
+	if is_dict(color):
+		missing = [
+			label
+			for label in labels
+			if label not in color and label != other_label
+		]
+		if missing:
+			raise ValueError(f"color has no entry for {missing}")
+		return [to_rgba(color.get(label, OTHER_COLOR)) for label in labels]
 	named = [label for label in labels if label != other_label]
 	colors = iter(resolve_group_colors(color, len(named)))
 	return [

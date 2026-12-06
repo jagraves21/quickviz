@@ -6,6 +6,7 @@ import pandas as pd
 from ..core.coerce import resolve_series
 from ..core.colors import resolve_colors
 from ..core.decorators import with_ax
+from ..core.labels import title_case
 from ..core.timeutils import (
 	frequency_name,
 	resample,
@@ -66,7 +67,7 @@ def coverage(
 
 	period = frequency_name(freq)
 	measure = "Weight" if weights is not None else "Rows"
-	ax.set_ylabel(f"{measure} per {period}")
+	ax.set_ylabel(title_case(f"{measure} per {period}"))
 	empty = int((counts == 0).sum())
 	if empty:
 		ax.set_title(

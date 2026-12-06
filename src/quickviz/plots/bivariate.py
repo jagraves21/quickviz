@@ -307,7 +307,7 @@ def hexbin(
 		)
 	ax.grid(False)
 	if colorbar:
-		label = "Weighted count" if weights is not None else "Count"
+		label = "Weighted Count" if weights is not None else "Count"
 		ax.figure.colorbar(cells, ax=ax, label=label)
 	_set_text(ax, title, xlabel, ylabel, x, y)
 

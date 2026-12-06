@@ -28,8 +28,8 @@ def missing(
 
 	Args:
 		columns: Columns to check; ``None`` checks every column.
-		only_missing: Leave out columns with no missing values. When nothing
-			is missing, the plot says so.
+		only_missing: Leave out columns with no missing values. When that
+			leaves nothing, the plot says so.
 		color: Bar color.
 		title: Title; ``None`` leaves it empty.
 	"""
@@ -128,9 +128,9 @@ def missing_matrix(
 	ax.tick_params(axis="x", length=0)
 	ax.set_yticks([])
 	shown = (
-		f"{len(rows):,} of {len(df):,} rows"
+		f"{len(rows):,} of {len(df):,} Rows"
 		if len(rows) < len(df)
-		else f"{len(df):,} rows"
+		else f"{len(df):,} Rows"
 	)
 	ax.set_ylabel(shown)
 	ax.set_title("" if title is None else title)
