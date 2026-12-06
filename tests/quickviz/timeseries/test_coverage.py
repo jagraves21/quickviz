@@ -16,7 +16,7 @@ class TestCoverage:
 		assert len(heights) == 14
 		assert heights[5] == 0
 		assert sum(heights) == len(hourly_df)
-		assert ax.get_ylabel() == "Rows per day"
+		assert ax.get_ylabel() == "Rows per Day"
 		assert ax.get_title(loc="right") == "1 empty day"
 
 	def test_no_note_without_gaps(self, hourly_df):
@@ -24,9 +24,9 @@ class TestCoverage:
 		assert ax.get_title(loc="right") == ""
 
 	def test_auto_frequency_fits_200_periods(self, hourly_df):
-		assert draw(hourly_df).get_ylabel() == "Rows per day"
+		assert draw(hourly_df).get_ylabel() == "Rows per Day"
 		ax = draw(hourly_df.loc[:"2024-01-07"])
-		assert ax.get_ylabel() == "Rows per hour"
+		assert ax.get_ylabel() == "Rows per Hour"
 		assert ax.get_title(loc="right") == "24 empty hours"
 
 	def test_bars_span_their_period(self, hourly_df):
@@ -36,7 +36,7 @@ class TestCoverage:
 	def test_weights(self, hourly_df):
 		ax = draw(hourly_df, freq="D", weights=np.full(len(hourly_df), 0.5))
 		assert ax.patches[0].get_height() == 12
-		assert ax.get_ylabel() == "Weight per day"
+		assert ax.get_ylabel() == "Weight per Day"
 
 	def test_time_column(self, hourly_df):
 		ax = draw(hourly_df.reset_index(), time="timestamp", freq="D")

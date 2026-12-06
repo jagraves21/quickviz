@@ -57,11 +57,13 @@ def grid(n, ncols=None, panel_size=None, figsize=None, style=None):
 
 
 def pair_grid(n, panel_size=None, figsize=None, style=None):
-	"""Create an ``n x n`` grid for pairwise plots. Returns ``(fig, axes)``.
+	"""Create an ``n x n`` grid for pairwise plots.
 
-	Every column shares its x-axis. Off-diagonal panels in a row share their
-	y-axis; diagonal panels keep their own y-axis (for per-variable plots
-	such as histograms).
+	Returns ``(fig, axes, diagonal)``. Every column shares its x-axis and every
+	row shares its y-axis, the diagonal cells included, so each row's y axis
+	can be labeled in the left column. Per-variable plots such as histograms
+	go on ``diagonal``: one hidden-scale twin of each diagonal cell, with its
+	own y-axis.
 	"""
 	require_positive_int(n, "n")
 	panel_size = _require_size(panel_size or DEFAULT_PANEL_SIZE, "panel_size")
@@ -78,19 +80,22 @@ def pair_grid(n, panel_size=None, figsize=None, style=None):
 			sharex="col",
 			layout="constrained",
 		)
+	diagonal = []
 	for row in range(n):
-		off_diagonal = [axes[row, col] for col in range(n) if col != row]
-		for ax in off_diagonal[1:]:
-			ax.sharey(off_diagonal[0])
-	return fig, axes
+		for ax in axes[row, 1:]:
+			ax.sharey(axes[row, 0])
+		twin = axes[row, row].twinx()
+		twin.tick_params(axis="y", right=False, labelright=False)
+		twin.grid(False)  # counts have no ticks; the row's grid shows instead
+		diagonal.append(twin)
+	return fig, axes, diagonal
 
 
 def label_pair_grid(axes, labels):
 	"""Label the outer edges of a pair grid and hide the inner tick labels.
 
-	x labels go along the bottom row. Each row's y label and tick labels go in
-	the left column, except where that cell is the diagonal (row 0), in which
-	case they go in the right column. Diagonal panels hide their y ticks.
+	x labels go along the bottom row; each row's y label and tick labels go in
+	the left column.
 	"""
 	nrows, ncols = axes.shape
 	if nrows != ncols or len(labels) != nrows:
@@ -100,26 +105,14 @@ def label_pair_grid(axes, labels):
 	n = nrows
 
 	for row in range(n):
-		# Row 0's left cell is the diagonal, so label its y axis on the right.
-		y_col = n - 1 if row == 0 else 0
 		for col in range(n):
 			ax = axes[row, col]
 			is_bottom = row == n - 1
 			ax.tick_params(axis="x", labelbottom=is_bottom)
 			ax.set_xlabel(labels[col] if is_bottom else "")
-
-			if row == col:
-				ax.tick_params(axis="y", left=False, labelleft=False)
-				ax.set_ylabel("")
-			elif col != y_col:
-				ax.tick_params(axis="y", labelleft=False)
-				ax.set_ylabel("")
-			elif y_col == 0:
-				ax.set_ylabel(labels[row])
-			else:
-				ax.yaxis.tick_right()
-				ax.yaxis.set_label_position("right")
-				ax.set_ylabel(labels[row])
+			is_left = col == 0
+			ax.tick_params(axis="y", labelleft=is_left)
+			ax.set_ylabel(labels[row] if is_left else "")
 
 
 def panels(n, separate=False, ncols=None, panel_size=None, figsize=None):

@@ -47,7 +47,7 @@ def _measure_label(weighted, normalize=False, density=False, cumulative=False):
 	elif normalize:
 		label = "Proportion"
 	elif weighted:
-		label = "Weighted count"
+		label = "Weighted Count"
 	else:
 		label = "Count"
 	return f"Cumulative {label.lower()}" if cumulative else label

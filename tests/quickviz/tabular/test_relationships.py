@@ -25,6 +25,18 @@ def draw_pairs(*args, **kwargs):
 	return fig, axes
 
 
+def diagonal_hist(fig, axes, i):
+	"""The twin axes that holds the histogram in diagonal cell ``i``."""
+	cell = axes[i, i]
+	(twin,) = [
+		ax
+		for ax in fig.axes
+		if ax is not cell
+		and ax.get_position().bounds == cell.get_position().bounds
+	]
+	return twin
+
+
 class TestPairs:
 	def test_square_grid_of_numeric_columns(self, numeric_df):
 		_, axes = draw_pairs(numeric_df)
@@ -32,8 +44,9 @@ class TestPairs:
 		assert [ax.get_xlabel() for ax in axes[-1]] == ["A", "B", "C", "D"]
 
 	def test_diagonal_histograms_and_off_diagonal_scatter(self, numeric_df):
-		_, axes = draw_pairs(numeric_df, ["a", "b"])
-		assert len(axes[0, 0].patches) > 0
+		fig, axes = draw_pairs(numeric_df, ["a", "b"])
+		assert len(diagonal_hist(fig, axes, 0).patches) > 0
+		assert len(axes[0, 0].patches) == 0
 		points = axes[1, 0].collections[0].get_offsets()
 		np.testing.assert_allclose(points[:, 0], numeric_df["a"])
 		np.testing.assert_allclose(points[:, 1], numeric_df["b"])
@@ -41,7 +54,7 @@ class TestPairs:
 	def test_hexbin(self, numeric_df):
 		fig, axes = draw_pairs(numeric_df, ["a", "b"], kind="hexbin")
 		assert axes[0, 1].collections[0].get_array().sum() == 300
-		assert len(fig.axes) == 4
+		assert len(fig.axes) == 6  # 4 cells + 2 diagonal twins
 
 	def test_too_many_columns_are_cut_and_noted(self, numeric_df):
 		fig, axes = draw_pairs(numeric_df, max_columns=2)
@@ -56,11 +69,18 @@ class TestPairs:
 		fig, axes = draw_pairs(numeric_df, ["a", "b"], max_points=50)
 		assert len(axes[1, 0].collections[0].get_offsets()) == 50
 		assert "50 of 300 rows" in fig.get_supxlabel()
-		assert sum(p.get_height() for p in axes[0, 0].patches) == 300
+		hist = diagonal_hist(fig, axes, 0)
+		assert sum(p.get_height() for p in hist.patches) == 300
 
 	def test_no_note_when_nothing_cut(self, numeric_df):
 		fig, _ = draw_pairs(numeric_df, ["a", "b"])
 		assert fig.get_supxlabel() == ""
+
+	def test_every_row_labeled_on_left(self, numeric_df):
+		_, axes = draw_pairs(numeric_df, ["a", "b", "c"])
+		assert [ax.get_ylabel() for ax in axes[:, 0]] == ["A", "B", "C"]
+		assert all(ax.yaxis.get_label_position() == "left" for ax in axes[:, 0])
+		assert [ax.get_ylabel() for ax in axes[:, -1]] == ["", "", ""]
 
 	def test_weights_column_is_left_out(self, numeric_df):
 		_, axes = draw_pairs(numeric_df.assign(w=1.0), weights="w")
@@ -103,7 +123,7 @@ class TestCorrelations:
 			ax.images[0].get_array().data,
 			numeric_df[["a", "b", "c", "d"]].corr(method="spearman"),
 		)
-		assert ax.figure.axes[1].get_ylabel() == "Spearman correlation"
+		assert ax.figure.axes[1].get_ylabel() == "Spearman Correlation"
 
 	def test_weights_column_is_left_out(self, numeric_df):
 		ax = draw_corr(numeric_df.assign(w=np.linspace(1, 2, 300)), weights="w")
@@ -188,7 +208,7 @@ class TestPairsColorAndSize:
 
 	def test_numeric_colors_one_colorbar(self, frame):
 		fig, axes = draw_pairs(frame, ["a", "b"], color_values="score")
-		assert len(fig.axes) == 5
+		assert len(fig.axes) == 7  # 4 cells + 2 diagonal twins + colorbar
 		assert fig.axes[-1].get_ylabel() == "Score"
 		assert axes[1, 0].collections[0].get_clim() == (0.0, 1.0)
 
@@ -212,8 +232,9 @@ class TestPairsColorAndSize:
 	def test_diagonal_keeps_plain_color(self, frame):
 		from matplotlib.colors import to_rgba
 
-		_, axes = draw_pairs(frame, ["a", "b"], color_values="score")
-		assert axes[0, 0].patches[0].get_facecolor() == to_rgba("C0")
+		fig, axes = draw_pairs(frame, ["a", "b"], color_values="score")
+		hist = diagonal_hist(fig, axes, 0)
+		assert hist.patches[0].get_facecolor() == to_rgba("C0")
 
 	def test_hexbin_cannot_color_points(self, frame):
 		with pytest.raises(ValueError, match='need kind="scatter"'):

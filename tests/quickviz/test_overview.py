@@ -19,7 +19,7 @@ class TestOverviewFigures:
 		assert axes[0][0].get_title() == "Num"
 		assert axes[1].get_xlabel() == "Missing"
 		assert len(axes[2].images) == 1
-		assert axes[3][0].get_title() == "Big int (target)"
+		assert axes[3][0].get_title() == "Big int (Target)"
 
 	def test_missing_figure_only_when_something_is_missing(self, mixed_df):
 		figs, axes = draw(mixed_df.dropna(), print_summary=False)
@@ -40,7 +40,7 @@ class TestOverviewFigures:
 		_, axes = draw(
 			mixed_df, weights=np.ones(len(mixed_df)), print_summary=False
 		)
-		assert axes[0][0].get_ylabel() == "Weighted count"
+		assert axes[0][0].get_ylabel() == "Weighted Count"
 
 	def test_style_reaches_every_figure(self, mixed_df):
 		_, axes = draw(
@@ -54,7 +54,7 @@ class TestOverviewFigures:
 
 
 class TestOverviewSummary:
-	def test_prints_summary(self, mixed_df, capsys):
+	def test_prints_summary(self, mixed_df, no_ipython, capsys):
 		draw(mixed_df)
 		printed = capsys.readouterr().out
 		assert "missing %" in printed
@@ -63,6 +63,18 @@ class TestOverviewSummary:
 	def test_can_skip_summary(self, mixed_df, capsys):
 		draw(mixed_df, print_summary=False)
 		assert capsys.readouterr().out == ""
+
+	def test_displays_summary_table_in_jupyter(self, mixed_df, jupyter, capsys):
+		draw(mixed_df)
+		assert capsys.readouterr().out == ""
+		[(table, max_rows, max_columns)] = jupyter
+		assert "user_id" in table.index
+		assert "missing %" in table.columns
+		assert (max_rows, max_columns) == (None, None)
+
+	def test_skipped_summary_is_not_displayed(self, mixed_df, jupyter):
+		draw(mixed_df, print_summary=False)
+		assert jupyter == []
 
 
 class TestOverviewArguments:

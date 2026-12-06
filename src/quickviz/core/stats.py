@@ -449,7 +449,7 @@ def top_categories(values, weights=None, top_n=None, other_label=OTHER_LABEL):
 	text = values.map(category_label, na_action="ignore").astype(object)
 	labels = text.where(values.isin(list(kept)) | values.isna(), other_label)
 	order = [category_label(value) for value in kept]
-	if (labels == other_label).any():
+	if (labels == other_label).any() and other_label not in order:
 		order.append(other_label)
 	return labels.rename(values.name), order
 

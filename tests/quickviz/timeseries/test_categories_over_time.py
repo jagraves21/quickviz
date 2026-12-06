@@ -15,7 +15,7 @@ class TestCategoriesOverTime:
 	def test_one_panel_per_categorical_column(self, hourly_df):
 		_, axes = draw(hourly_df, freq="D")
 		assert [ax.get_title(loc="left") for ax in axes] == ["Status"]
-		assert axes[-1].get_xlabel() == "Timestamp (per day)"
+		assert axes[-1].get_xlabel() == "Timestamp (per Day)"
 
 	def test_empty_period_left_blank(self, hourly_df):
 		_, axes = draw(hourly_df, freq="D")

@@ -85,6 +85,11 @@ def summary(df, columns=None, *, column_types=None):
 
 def format_summary(table):
 	"""Text version of a ``summary`` table, for printing."""
+	return readable_summary(table).to_string()
+
+
+def readable_summary(table):
+	"""A ``summary`` table with its values formatted as short strings."""
 	shown = table.copy()
 	shown["missing_share"] = shown["missing_share"].map(_percent)
 	shown["top_share"] = shown["top_share"].map(_percent)
@@ -94,7 +99,7 @@ def format_summary(table):
 	shown = shown.rename(
 		columns={"missing_share": "missing %", "top_share": "top %"}
 	)
-	return shown.fillna("").to_string()
+	return shown.fillna("")
 
 
 def _percent(value):

@@ -19,7 +19,7 @@ def missing(
 	df,
 	columns=None,
 	*,
-	only_missing=True,
+	only_missing=False,
 	color=None,
 	title=None,
 	ax,
@@ -28,8 +28,8 @@ def missing(
 
 	Args:
 		columns: Columns to check; ``None`` checks every column.
-		only_missing: Leave out columns with no missing values. When nothing
-			is missing, the plot says so.
+		only_missing: Leave out columns with no missing values. When that
+			leaves nothing, the plot says so.
 		color: Bar color.
 		title: Title; ``None`` leaves it empty.
 	"""
@@ -60,8 +60,11 @@ def missing(
 		positions, share.to_numpy(), color=resolve_colors(color, 1), height=0.7
 	)
 	set_category_ticks(ax, positions, category_labels(share.index), axis="y")
-	# Keep bars a steady thickness: leave room for at least four, first on top.
-	ax.set_ylim(max(len(share), MIN_BAR_SLOTS) - 0.5, -0.5)
+	# Keep bars a steady thickness by leaving room for at least four, with
+	# the spare room split above and below so the bars sit centered. First on
+	# top.
+	pad = max(MIN_BAR_SLOTS - len(share), 0) / 2
+	ax.set_ylim(len(share) - 0.5 + pad, -0.5 - pad)
 	ax.set_xlim(0, 1)
 	ax.xaxis.set_major_formatter(PercentFormatter(1.0))
 	ax.bar_label(
@@ -125,9 +128,9 @@ def missing_matrix(
 	ax.tick_params(axis="x", length=0)
 	ax.set_yticks([])
 	shown = (
-		f"{len(rows):,} of {len(df):,} rows"
+		f"{len(rows):,} of {len(df):,} Rows"
 		if len(rows) < len(df)
-		else f"{len(df):,} rows"
+		else f"{len(df):,} Rows"
 	)
 	ax.set_ylabel(shown)
 	ax.set_title("" if title is None else title)

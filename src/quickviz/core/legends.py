@@ -1,6 +1,7 @@
 """Legend entries for what marker colors and sizes stand for."""
 
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
 import numpy as np
 
@@ -40,6 +41,14 @@ def category_handles(categories, palette):
 			label=category_label(category),
 		)
 		for category in categories
+	]
+
+
+def patch_handles(labels, colors):
+	"""One filled square per label, for keys to bars and areas."""
+	return [
+		Patch(facecolor=color, label=category_label(label))
+		for label, color in zip(labels, colors, strict=True)
 	]
 
 

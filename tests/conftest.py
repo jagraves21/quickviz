@@ -2,6 +2,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import sys  # noqa: E402
+import types  # noqa: E402
+
 from matplotlib import pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -18,6 +21,53 @@ def clean_plot_state():
 	yield
 	plt.close("all")
 	qv.reset_style()
+
+
+def fake_ipython(monkeypatch, kernel):
+	"""Install a stand-in IPython whose ``display`` records what it shows,
+	with the pandas row and column limits in force at the time.
+	"""
+	shown = []
+
+	def display(obj):
+		shown.append(
+			(
+				obj,
+				pd.get_option("display.max_rows"),
+				pd.get_option("display.max_columns"),
+			)
+		)
+
+	shell = types.SimpleNamespace(kernel=object() if kernel else None)
+	ipython = types.ModuleType("IPython")
+	ipython.get_ipython = lambda: shell
+	ipython_display = types.ModuleType("IPython.display")
+	ipython_display.display = display
+	ipython.display = ipython_display
+	monkeypatch.setitem(sys.modules, "IPython", ipython)
+	monkeypatch.setitem(sys.modules, "IPython.display", ipython_display)
+	return shown
+
+
+@pytest.fixture
+def jupyter(monkeypatch):
+	"""Pretend to run in a Jupyter kernel; yields the list of displayed
+	objects as ``(obj, max_rows, max_columns)``.
+	"""
+	return fake_ipython(monkeypatch, kernel=True)
+
+
+@pytest.fixture
+def terminal_ipython(monkeypatch):
+	"""Pretend to run in a terminal IPython session (no kernel)."""
+	return fake_ipython(monkeypatch, kernel=False)
+
+
+@pytest.fixture
+def no_ipython(monkeypatch):
+	"""Make sure IPython is not loaded."""
+	monkeypatch.delitem(sys.modules, "IPython", raising=False)
+	monkeypatch.delitem(sys.modules, "IPython.display", raising=False)
 
 
 @pytest.fixture

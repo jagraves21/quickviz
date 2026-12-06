@@ -110,7 +110,7 @@ class TestAcf:
 		ax = draw(acf, values, max_lag=10)
 		assert len(ax.collections[0].get_segments()) == 11
 		assert len(ax.patches) == 1
-		assert ax.get_title() == "Signal autocorrelation"
+		assert ax.get_title() == "Signal Autocorrelation"
 		assert (ax.get_xlabel(), ax.get_ylabel()) == ("Lag", "Autocorrelation")
 
 	def test_needs_numbers(self):
@@ -142,5 +142,5 @@ class TestShareOverTime:
 			"ok",
 			"warn",
 		]
-		assert ax.get_xlabel() == "When (per day)"
+		assert ax.get_xlabel() == "When (per Day)"
 		assert ax.get_ylim() == (0, 1)

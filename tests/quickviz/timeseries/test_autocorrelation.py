@@ -33,7 +33,7 @@ class TestAutocorrelation:
 		assert ax.get_xlabel() == "Lag (rows)"
 
 	def test_default_title(self, hourly_df):
-		assert draw(hourly_df, "load").get_title() == "Load autocorrelation"
+		assert draw(hourly_df, "load").get_title() == "Load Autocorrelation"
 
 	def test_needs_numeric_column(self, hourly_df):
 		with pytest.raises(ValueError, match="'status': 'categorical'"):

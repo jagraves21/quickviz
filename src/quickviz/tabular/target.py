@@ -5,23 +5,30 @@ import pandas as pd
 
 from .. import plots
 from ..core.coerce import resolve_series
-from ..core.colors import resolve_column_colors
+from ..core.colors import resolve_category_colors, resolve_column_colors
 from ..core.decorators import with_grid
 from ..core.dtypes import CATEGORICAL, NUMERIC, infer_column_types
-from ..core.labels import pretty_label
+from ..core.labels import ORIENTATIONS, pretty_label
 from ..core.layout import (
 	add_figure_note,
 	blank_inner_ylabels,
 	grid_shape,
 	panels,
 )
+from ..core.legends import patch_handles
 from ..core.outputs import GridOutput
 from ..core.selection import excluded_names, select_columns
-from ..core.stats import sample_indices, value_counts
+from ..core.stats import (
+	OTHER_LABEL,
+	sample_indices,
+	top_categories,
+	value_counts,
+)
 from ..core.type_checks import is_dict
 from ..core.validation import (
 	require_columns,
 	require_dataframe,
+	require_one_of,
 	require_positive_int,
 )
 from .markers import add_figure_keys, point_encoding, scatter_options
@@ -38,22 +45,29 @@ def _top_categories(series, weights, top_n):
 	return series.where(keep), series.dropna().nunique() > top_n
 
 
-def _share_table(feature, target, weights):
-	"""Share of each target class in each feature category (rows sum to 1)."""
-	frame = pd.DataFrame(
-		{
-			"feature": feature,
-			"target": target,
-			"weight": 1.0 if weights is None else weights,
-		}
-	).dropna(subset=["feature", "target", "weight"])
-	table = (
-		frame.groupby(["feature", "target"], observed=True)["weight"]
-		.sum()
-		.unstack(fill_value=0.0)
+def _target_classes(series, weights, top_n):
+	"""The target as a categorical of text labels, its ``top_n`` most common
+	classes first and any others combined into ``"(other)"``, plus a fixed
+	``{class: color}`` palette, so every panel stacks and colors the classes
+	the same way.
+	"""
+	labels, order = top_categories(series, weights, top_n)
+	classes = pd.Series(
+		pd.Categorical(labels, categories=order),
+		index=series.index,
+		name=series.name,
 	)
-	totals = table.sum(axis=1)
-	return table.div(totals.where(totals > 0), axis=0)
+	colors = resolve_category_colors(order, other_label=OTHER_LABEL)
+	return classes, dict(zip(order, colors, strict=True))
+
+
+def _target_axis_labels(target, orientation):
+	"""Label the value axis with the target; the category axis stays blank
+	(the panel title names the feature)."""
+	label = pretty_label(target)
+	if orientation == "vertical":
+		return {"xlabel": "", "ylabel": label}
+	return {"xlabel": label, "ylabel": ""}
 
 
 @with_grid
@@ -71,6 +85,7 @@ def target(
 	seed=0,
 	color=None,
 	color_by="count",
+	orientation="vertical",
 	grid=True,
 	ncols=None,
 	panel_size=None,
@@ -84,8 +99,12 @@ def target(
 	- numeric feature, numeric target: scatter plot.
 	- categorical feature, numeric target: box plot of the target per category.
 	- numeric feature, categorical target: box plot of the feature per class.
-	- categorical feature, categorical target: heatmap of the share of each
-	target class within each feature category.
+	- categorical feature, categorical target: one bar per feature category,
+	stacked to 100% by the share of each target class, with one legend
+	for the classes.
+
+	``orientation`` turns the box plots and stacked bars on their side;
+	scatter panels are unchanged.
 
 	Args:
 		target: Name of the target column (numeric or categorical).
@@ -108,11 +127,14 @@ def target(
 			a single spec is the colormap or category colors of the points.
 		color_by: How a colormap colors the target panel's bars, as in
 			``qv.plots.hist``.
+		orientation: ``"vertical"`` or ``"horizontal"`` box plots and
+			stacked bars.
 		grid, ncols, panel_size, figsize: Layout, as for ``qv.hist``.
 	"""
 	require_dataframe(df, "df")
 	require_columns(df, [target], "target")
 	require_positive_int(top_n, "top_n")
+	require_one_of(orientation, ORIENTATIONS, "orientation")
 	weight_values = resolve_series(weights, df, "weights")
 
 	target_kind = infer_column_types(
@@ -160,6 +182,9 @@ def target(
 		target_values, target_truncated = _top_categories(
 			target_values, weight_values, top_n
 		)
+		target_classes, class_colors = _target_classes(
+			df[target], weight_values, top_n
+		)
 
 	fig, axes = panels(
 		1 + len(features),
@@ -168,7 +193,7 @@ def target(
 		panel_size=panel_size,
 		figsize=figsize,
 	)
-	target_title = f"{pretty_label(target)} (target)"
+	target_title = f"{pretty_label(target)} (Target)"
 	if target_kind == NUMERIC:
 		plots.hist(
 			df[target],
@@ -192,6 +217,7 @@ def target(
 		)
 
 	scatter_axes = []
+	stacked_axes = []
 	for ax, feature in zip(axes[1:], features, strict=True):
 		title = pretty_label(feature)
 		feature_color = colors[feature]
@@ -219,6 +245,7 @@ def target(
 				by=target_values,
 				weights=weight_values,
 				color=feature_color,
+				orientation=orientation,
 				title=title,
 				xlabel="",
 				ylabel="",
@@ -229,28 +256,31 @@ def target(
 				df[feature], weight_values, top_n
 			)
 			if truncated:
-				title = f"{title} (top {top_n})"
+				title = f"{title} (Top {top_n})"
 			if target_kind == NUMERIC:
 				plots.box(
 					df[target],
 					by=feature_values,
 					weights=weight_values,
 					color=feature_color,
+					orientation=orientation,
 					title=title,
-					xlabel="",
-					ylabel=pretty_label(target),
+					**_target_axis_labels(target, orientation),
 					ax=ax,
 				)
 			else:
-				plots.heatmap(
-					_share_table(feature_values, target_values, weight_values),
-					color="Blues",
-					vmin=0,
-					vmax=1,
-					fmt=".0%",
-					colorbar=False,
+				stacked_axes.append(ax)
+				plots.stacked_bar(
+					target_classes,
+					by=feature_values,
+					weights=weight_values,
+					top_n=None,
+					color=class_colors,
+					orientation=orientation,
+					legend=not grid,  # a grid gets one legend, below
 					title=title,
-					xlabel=pretty_label(target),
+					xlabel="",
+					ylabel="",
 					ax=ax,
 				)
 
@@ -261,6 +291,14 @@ def target(
 		notes.append(f"scatter panels show {len(rows):,} of {len(df):,} rows")
 	if grid and scatter_axes and encoding.used:
 		add_figure_keys(fig, axes, encoding, TARGET_MARKER_SIZE)
+	if grid and stacked_axes:
+		fig.legend(
+			handles=patch_handles(class_colors, class_colors.values()),
+			title=pretty_label(target),
+			loc="outside right upper",
+			fontsize="small",
+			title_fontsize="small",
+		)
 	if grid:
 		blank_inner_ylabels(axes, grid_shape(len(axes), ncols)[1])
 		if notes:

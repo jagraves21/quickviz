@@ -9,7 +9,7 @@ import pandas as pd
 from ..core.coerce import ensure_series, prepare_series
 from ..core.colors import resolve_category_colors, resolve_colors
 from ..core.decorators import with_ax
-from ..core.labels import pretty_label
+from ..core.labels import pretty_label, title_case
 from ..core.stats import OTHER_LABEL, acf_confidence, autocorrelation
 from ..core.timeutils import (
 	category_shares,
@@ -180,7 +180,7 @@ def acf(
 	ax.grid(False, axis="x")
 
 	name = pretty_label(values.name)
-	default_title = f"{name} autocorrelation" if name else "Autocorrelation"
+	default_title = f"{name} Autocorrelation" if name else "Autocorrelation"
 	ax.set_title(default_title if title is None else title)
 	ax.set_xlabel("Lag" if xlabel is None else xlabel)
 	ax.set_ylabel("Autocorrelation" if ylabel is None else ylabel)
@@ -253,6 +253,7 @@ def share_over_time(
 			title_fontsize="small",
 		)
 	ax.set_title("" if title is None else title)
-	default_xlabel = f"{pretty_label(time.name)} (per {frequency_name(freq)})"
+	period = f"per {title_case(frequency_name(freq))}"
+	default_xlabel = f"{pretty_label(time.name)} ({period})"
 	ax.set_xlabel(default_xlabel if xlabel is None else xlabel)
 	ax.set_ylabel("Share" if ylabel is None else ylabel)

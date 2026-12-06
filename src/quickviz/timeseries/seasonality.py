@@ -12,9 +12,9 @@ from ..core.timeutils import resolve_time
 from ..core.validation import require_dataframe, require_one_of
 
 PERIODS = {
-	"hour": ("Hour of day", lambda t: t.dt.hour, [str(h) for h in range(24)]),
+	"hour": ("Hour of Day", lambda t: t.dt.hour, [str(h) for h in range(24)]),
 	"dayofweek": (
-		"Day of week",
+		"Day of Week",
 		lambda t: t.dt.day_of_week,
 		["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 	),

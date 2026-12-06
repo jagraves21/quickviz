@@ -109,7 +109,7 @@ def pairs(
 	hist_color = None if encoding.colors_by is not None else color
 
 	n = len(selected)
-	fig, axes = pair_grid(n, panel_size=panel_size, figsize=figsize)
+	fig, axes, diagonal = pair_grid(n, panel_size=panel_size, figsize=figsize)
 	blank = {"title": "", "xlabel": "", "ylabel": ""}
 	for row, y_column in enumerate(selected):
 		for col, x_column in enumerate(selected):
@@ -120,7 +120,7 @@ def pairs(
 					weights=weight_values,
 					bins=bins,
 					color=hist_color,
-					ax=ax,
+					ax=diagonal[row],
 					**blank,
 				)
 			elif kind == "scatter":
@@ -205,7 +205,7 @@ def correlations(
 		vmax=1,
 		annotate=annotate,
 		fmt=fmt,
-		colorbar_label=f"{method.capitalize()} correlation",
+		colorbar_label=f"{method.capitalize()} Correlation",
 		title=title,
 		ax=ax,
 	)
@@ -299,7 +299,7 @@ def associations(
 		vmax=1,
 		annotate=annotate,
 		fmt=fmt,
-		colorbar_label="Association (|r|, Cramér's V or eta)",
+		colorbar_label="Association (|r|, Cramér's V or Eta)",
 		title=title,
 		ax=ax,
 	)

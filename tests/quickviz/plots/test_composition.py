@@ -51,6 +51,16 @@ class TestStackedBar:
 		ax = draw(stacked_bar, ["x", "y"], ["g", "g"], weights=[3.0, 1.0])
 		assert [p.get_height() for p in ax.patches] == [0.75, 0.25]
 
+	def test_color_dict(self, grouped):
+		from matplotlib.colors import to_rgba
+
+		palette = {"x": "red", "y": "green", "z": "blue"}
+		ax = draw(stacked_bar, *grouped, color=palette)
+		colors = {
+			c.get_label(): c.patches[0].get_facecolor() for c in ax.containers
+		}
+		assert colors == {k: to_rgba(v) for k, v in palette.items()}
+
 	def test_no_legend(self, grouped):
 		assert draw(stacked_bar, *grouped, legend=False).get_legend() is None
 
@@ -72,12 +82,12 @@ class TestCumulative:
 			"a",
 			"d",
 		]
-		assert ax.get_ylabel() == "Cumulative share"
+		assert ax.get_ylabel() == "Cumulative Share"
 
 	def test_keep_order_and_totals(self, importances):
 		ax = draw(cumulative, importances, sort=None, normalize=False)
 		np.testing.assert_allclose(ax.lines[0].get_ydata(), [1, 6, 9, 10])
-		assert ax.get_ylabel() == "Cumulative total"
+		assert ax.get_ylabel() == "Cumulative Total"
 
 	def test_already_cumulative(self):
 		curve = pd.Series([0.2, 0.7, 1.0], name="coverage")

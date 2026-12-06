@@ -26,6 +26,43 @@ def pretty_label(label):
 	return text
 
 
+MINOR_WORDS = frozenset(
+	{
+		"a",
+		"an",
+		"and",
+		"as",
+		"at",
+		"by",
+		"for",
+		"in",
+		"of",
+		"on",
+		"or",
+		"per",
+		"the",
+		"to",
+		"vs",
+	}
+)
+
+
+def title_case(text):
+	"""Title Case for label text: ``"rows per day"`` -> ``"Rows per Day"``.
+
+	Each word gets a capital first letter, except short words such as "of"
+	and "per" after the first. Only all-lower-case words change, so
+	``"GDP"`` and ``"pH"`` keep their capitals.
+	"""
+	words = text.split(" ")
+	return " ".join(
+		word
+		if not word.islower() or (position and word in MINOR_WORDS)
+		else word[0].upper() + word[1:]
+		for position, word in enumerate(words)
+	)
+
+
 def resolve_axis_labels(
 	xlabel,
 	ylabel,

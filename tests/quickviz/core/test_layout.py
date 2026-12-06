@@ -57,25 +57,41 @@ class TestGrid:
 
 class TestPairGrid:
 	def test_shape(self):
-		fig, axes = pair_grid(3)
+		fig, axes, diagonal = pair_grid(3)
 		assert axes.shape == (3, 3)
-		assert len(fig.axes) == 9
+		assert len(diagonal) == 3
+		assert len(fig.axes) == 12
 
 	def test_columns_share_x(self):
-		_, axes = pair_grid(3)
+		_, axes, _ = pair_grid(3)
 		axes[0, 1].set_xlim(10, 20)
 		assert axes[2, 1].get_xlim() == (10, 20)
 
-	def test_off_diagonal_rows_share_y_but_diagonal_does_not(self):
-		_, axes = pair_grid(3)
+	def test_rows_share_y_including_diagonal(self):
+		_, axes, _ = pair_grid(3)
 		axes[1, 0].set_ylim(5, 6)
+		assert axes[1, 1].get_ylim() == (5, 6)
 		assert axes[1, 2].get_ylim() == (5, 6)
-		assert axes[1, 1].get_ylim() != (5, 6)
+
+	def test_diagonal_twins_have_own_hidden_y(self):
+		_, axes, diagonal = pair_grid(3)
+		axes[1, 0].set_ylim(5, 6)
+		diagonal[1].set_ylim(0, 100)
+		assert axes[1, 1].get_ylim() == (5, 6)
+		assert diagonal[1].get_ylim() == (0, 100)
+		tick = diagonal[1].yaxis.get_major_ticks()[0]
+		assert not tick.label2.get_visible()
+		assert not tick.tick2line.get_visible()
+
+	def test_diagonal_twins_share_x_with_column(self):
+		_, axes, diagonal = pair_grid(3)
+		axes[2, 1].set_xlim(10, 20)
+		assert diagonal[1].get_xlim() == (10, 20)
 
 
 class TestLabelPairGrid:
 	def test_outer_labels(self):
-		_, axes = pair_grid(3)
+		_, axes, _ = pair_grid(3)
 		label_pair_grid(axes, ["a", "b", "c"])
 		assert [ax.get_xlabel() for ax in axes[-1]] == ["a", "b", "c"]
 		assert [ax.get_xlabel() for ax in axes[0]] == ["", "", ""]
@@ -83,20 +99,20 @@ class TestLabelPairGrid:
 		assert axes[2, 0].get_ylabel() == "c"
 		assert axes[1, 1].get_ylabel() == ""
 
-	def test_first_row_labelled_on_right(self):
-		_, axes = pair_grid(3)
+	def test_first_row_labeled_on_left(self):
+		_, axes, _ = pair_grid(3)
 		label_pair_grid(axes, ["a", "b", "c"])
-		assert axes[0, 0].get_ylabel() == ""
-		assert axes[0, 2].get_ylabel() == "a"
-		assert axes[0, 2].yaxis.get_label_position() == "right"
+		assert axes[0, 0].get_ylabel() == "a"
+		assert axes[0, 0].yaxis.get_label_position() == "left"
+		assert axes[0, 2].get_ylabel() == ""
 
 	def test_single_variable(self):
-		_, axes = pair_grid(1)
+		_, axes, _ = pair_grid(1)
 		label_pair_grid(axes, ["a"])
 		assert axes[0, 0].get_xlabel() == "a"
 
 	def test_label_count_must_match(self):
-		_, axes = pair_grid(2)
+		_, axes, _ = pair_grid(2)
 		with pytest.raises(ValueError, match="n labels"):
 			label_pair_grid(axes, ["a"])
 

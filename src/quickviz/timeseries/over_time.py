@@ -7,7 +7,7 @@ from ..core.coerce import resolve_series
 from ..core.colors import resolve_column_colors
 from ..core.decorators import with_grid
 from ..core.dtypes import NUMERIC
-from ..core.labels import pretty_label
+from ..core.labels import pretty_label, title_case
 from ..core.outputs import GridOutput
 from ..core.selection import excluded_names, select_columns
 from ..core.timeutils import (
@@ -102,6 +102,8 @@ def over_time(
 
 	time_label = pretty_label(times.name)
 	if freq is not None:
-		time_label = f"{time_label} ({frequency_name(freq)} {how})"
+		time_label = (
+			f"{time_label} ({title_case(f'{frequency_name(freq)} {how}')})"
+		)
 	axes[-1].set_xlabel(time_label)
 	return GridOutput(result=None, fig=fig, axes=axes)
