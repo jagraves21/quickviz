@@ -109,7 +109,7 @@ def pairs(
 	hist_color = None if encoding.colors_by is not None else color
 
 	n = len(selected)
-	fig, axes = pair_grid(n, panel_size=panel_size, figsize=figsize)
+	fig, axes, diagonal = pair_grid(n, panel_size=panel_size, figsize=figsize)
 	blank = {"title": "", "xlabel": "", "ylabel": ""}
 	for row, y_column in enumerate(selected):
 		for col, x_column in enumerate(selected):
@@ -120,7 +120,7 @@ def pairs(
 					weights=weight_values,
 					bins=bins,
 					color=hist_color,
-					ax=ax,
+					ax=diagonal[row],
 					**blank,
 				)
 			elif kind == "scatter":
